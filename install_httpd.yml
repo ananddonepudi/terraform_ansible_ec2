@@ -1,0 +1,33 @@
+---
+- name: Install and Configure Apache on Amazon Linux
+  hosts: web
+  become: yes
+
+  tasks:
+
+    - name: Update yum packages
+      yum:
+        name: "*"
+        state: latest
+
+    - name: Install httpd
+      yum:
+        name: httpd
+        state: present
+
+    - name: Start and enable httpd service
+      service:
+        name: httpd
+        state: started
+        enabled: yes
+
+    - name: Create simple index.html
+      copy:
+        dest: /var/www/html/index.html
+        content: |
+          <html>
+          <h1>Server configured by Ansible by anand 🚀</h1>
+          </html>
+        owner: apache
+        group: apache
+        mode: '0644'

@@ -1,0 +1,68 @@
+---
+- name: Install and Configure Apache (Cross Platform)
+  hosts: web
+  become: yes
+
+  tasks:
+
+    - name: Update packages on RedHat systems
+      yum:
+        name: "*"
+        state: latest
+      when: ansible_os_family == "RedHat"
+
+    - name: Update packages on Debian systems
+      apt:
+        update_cache: yes
+        upgrade: dist
+      when: ansible_os_family == "Debian"
+
+    - name: Install Apache on RedHat systems
+      yum:
+        name: httpd
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Install Apache on Debian systems
+      apt:
+        name: apache2
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Start and enable Apache on RedHat systems
+      service:
+        name: httpd
+        state: started
+        enabled: yes
+      when: ansible_os_family == "RedHat"
+
+    - name: Start and enable Apache on Debian systems
+      service:
+        name: apache2
+        state: started
+        enabled: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Create simple index.html (RedHat)
+      copy:
+        dest: /var/www/html/index.html
+        content: |
+          <html>
+          <h1>Server configured by Ansible by anand 🚀</h1>
+          </html>
+        owner: apache
+        group: apache
+        mode: '0644'
+      when: ansible_os_family == "RedHat"
+
+    - name: Create simple index.html (Debian)
+      copy:
+        dest: /var/www/html/index.html
+        content: |
+          <html>
+          <h1>Server configured by Ansible by anand 🚀</h1>
+          </html>
+        owner: www-data
+        group: www-data
+        mode: '0644'
+      when: ansible_os_family == "Debian"

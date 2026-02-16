@@ -1,0 +1,55 @@
+version: 0.2
+
+env:
+  variables:
+    TF_VERSION: "1.6.6"
+    AWS_DEFAULT_REGION: "us-east-1"
+
+phases:
+  install:
+    commands:
+      - echo "Creating virtualenv"
+      - python3 -m venv venv
+      - source venv/bin/activate
+      - pip install --upgrade pip
+      - pip install ansible-core==2.13.10
+      - ansible --version
+   
+      - echo "Installing Terraform..."
+      - curl -O https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip
+      - unzip terraform_${TF_VERSION}_linux_amd64.zip
+      - mv terraform /usr/local/bin/
+      - terraform --version
+
+   
+
+  pre_build:
+    commands:
+      - set -e
+      - echo "Generating SSH key..."
+      - ssh-keygen -t rsa -b 4096 -f id_rsa -N ""
+      - export TF_VAR_public_key=$(cat id_rsa.pub)
+
+      - echo "Initializing Terraform..."
+      - terraform init -input=false
+
+  build:
+   commands:
+    - terraform validate
+    - terraform destroy -auto-approve
+    - terraform apply -auto-approve
+
+    - terraform output -raw public_ip > ec2_ip.txt
+
+    - echo "[web]" > inventory.ini
+    - echo "$(cat ec2_ip.txt) ansible_user=ec2-user ansible_ssh_private_key_file=id_rsa" >> inventory.ini
+    - echo "Activating virtualenv"
+    - source venv/bin/activate
+    - which ansible
+    - ansible --version
+    - export ANSIBLE_HOST_KEY_CHECKING=False
+    - ansible-playbook -i inventory.ini install_httpd.yml
+artifacts:
+  files:
+    - id_rsa
+    - ec2_ip.txt
